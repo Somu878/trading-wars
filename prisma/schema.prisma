@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Agent {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   @default("claude") // claude | gemini
+  model       String
+  apiKey      String
+  status      String   @default("stopped") // running | stopped | error
+  maxTradeUsd Float    @default(10.0)
+  riskLevel   String   @default("conservative") // conservative | moderate | aggressive
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  portfolios   Portfolio[]
+  transactions Transaction[]
+  arbSignals   ArbSignal[]
+  agentLogs    AgentLog[]
+}
+
+model Portfolio {
+  id        String   @id @default(cuid())
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id])
+  chain     String
+  token     String
+  balance   Float
+  valueUsd  Float
+  updatedAt DateTime @updatedAt
+
+  @@unique([agentId, chain, token])
+}
+
+model Transaction {
+  id            String   @id @default(cuid())
+  agentId       String
+  agent         Agent    @relation(fields: [agentId], references: [id])
+  txHash        String?  @unique
+  chain         String
+  fromToken     String
+  toToken       String
+  fromAmount    Float
+  toAmount      Float
+  status        String   @default("pending") // pending | confirmed | failed
+  gasUsed       Float?
+  gasUsd        Float?
+  errorMessage  String?
+  executedAt    DateTime @default(now())
+  confirmedAt   DateTime?
+}
+
+model ArbSignal {
+  id           String   @id @default(cuid())
+  agentId      String
+  agent        Agent    @relation(fields: [agentId], references: [id])
+  chainFrom    String
+  chainTo      String
+  tokenFrom    String
+  tokenTo      String
+  priceFrom    Float
+  priceTo      Float
+  profitUsd   Float?
+  profitPct    Float?
+  status       String   @default("detected") // detected | executed | expired
+  txHash       String?
+  executedAt   DateTime?
+  createdAt    DateTime @default(now())
+}
+
+model AgentLog {
+  id        String   @id @default(cuid())
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id])
+  level     String   // info | warn | error
+  message   String
+  metadata  String?
+  createdAt DateTime @default(now())
+}
